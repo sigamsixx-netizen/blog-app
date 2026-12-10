@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3454d1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="블로그앱">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>블로그 관리</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#1d2330;--mute:#6b7384;--line:#e4e7ee;--pri:#3454d1;--pri-d:#2540a8;--ok:#2b8a3e;--okbg:#e6f6ea;--warn:#d9480f;--warnbg:#fff1e6;--bad:#e03131;--badbg:#ffe8e8;--run:#1c7ed6;--runbg:#e7f1fb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-size:15px;line-height:1.5}
+header{position:sticky;top:0;z-index:20;background:var(--pri);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;gap:8px}
+header h1{font-size:17px;margin:0;flex:1}
+header .sub{font-size:11px;opacity:.85}
+header button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;width:40px;height:40px;font-size:18px}
+header button.spin{animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+main{padding:12px 12px calc(86px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:9px 0 8px;font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button .ic{font-size:21px;line-height:1}
+nav button.on{color:var(--pri);font-weight:700}
+nav .badge{position:absolute;margin-left:18px;margin-top:-4px;background:var(--bad);color:#fff;border-radius:9px;font-size:10px;min-width:17px;padding:0 4px;line-height:17px;text-align:center}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(20,30,60,.06)}
+.card h2{font-size:15px;margin:0 0 8px}
+.card h3{font-size:13px;margin:0 0 6px;color:var(--mute);font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--bg);border-radius:12px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--mute)}
+.stat .v{font-size:22px;font-weight:700;margin-top:2px}
+.stat .s{font-size:11px;color:var(--mute)}
+.alert{border-radius:12px;padding:11px 13px;margin-bottom:10px;font-size:13.5px}
+.alert b{display:block;margin-bottom:2px}
+.alert.warn{background:var(--warnbg);color:#7c2d0b}
+.alert.bad{background:var(--badbg);color:#8a1c1c}
+.alert.ok{background:var(--okbg);color:#1f6b2f}
+.alert.info{background:var(--runbg);color:#134f86}
+.alert .btn{margin-top:8px}
+.btn{display:inline-block;border:0;border-radius:11px;background:var(--pri);color:#fff;padding:11px 16px;font-size:15px;font-weight:700;text-decoration:none;text-align:center}
+.btn:active{background:var(--pri-d)}
+.btn.block{display:block;width:100%}
+.btn.sec{background:#e9ecf5;color:var(--pri)}
+.btn.ghost{background:none;color:var(--mute);font-weight:500}
+.btn.ok{background:var(--ok)}
+.btn.danger{background:var(--bad)}
+.btn[disabled]{opacity:.5}
+.row{display:flex;align-items:center;gap:8px}
+.row.sp{justify-content:space-between}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{border:1px solid var(--line);background:#fff;border-radius:18px;padding:6px 13px;font-size:13px;color:var(--tx)}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}
+.list{display:flex;flex-direction:column}
+.item{padding:11px 0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.item:first-child{border-top:0}
+.item .t{font-size:14.5px;font-weight:600;word-break:keep-all}
+.item .m{font-size:12px;color:var(--mute);margin-top:2px}
+.item .grow{flex:1;min-width:0}
+.tag{display:inline-block;font-size:11px;border-radius:6px;padding:1px 7px;background:#eef0f6;color:var(--mute);margin-right:4px}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.bad{background:var(--badbg);color:var(--bad)}.tag.run{background:var(--runbg);color:var(--run)}.tag.mute{background:#eef0f6;color:var(--mute)}.tag.warn{background:var(--warnbg);color:var(--warn)}
+.empty{text-align:center;color:var(--mute);padding:22px 8px;font-size:13.5px}
+.sw{position:relative;width:54px;height:30px;border-radius:15px;background:#c3c8d6;border:0;flex:none;transition:.2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--ok)}.sw.on::after{left:27px}
+.note{font-size:12.5px;color:var(--mute)}
+a{color:var(--pri)}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(20,24,36,.92);color:#fff;padding:10px 16px;border-radius:22px;font-size:14px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+#sheet,#modal{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto}
+#modal{z-index:50;background:rgba(15,20,35,.55);display:flex;align-items:flex-end}
+#modal .box{background:#fff;border-radius:18px 18px 0 0;width:100%;max-height:92vh;overflow:auto;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+[hidden]{display:none!important}
+.sh-head{position:sticky;top:0;background:var(--pri);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 8px 8px;display:flex;align-items:center;gap:6px;z-index:2}
+.sh-head button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;padding:9px 14px;font-size:15px}
+.sh-head .t{flex:1;font-size:14px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sh-body{padding:12px;max-width:720px;margin:0 auto}
+.steps{display:flex;flex-direction:column;gap:9px;margin:10px 0}
+.step{display:flex;align-items:center;gap:10px;border:2px solid var(--pri);background:#fff;color:var(--pri);border-radius:14px;padding:15px 14px;font-size:16px;font-weight:700;text-decoration:none;width:100%;text-align:left}
+.ck{width:28px;height:28px;border-radius:50%;border:2px solid #b8bfd0;background:#fff;color:#fff;font-size:16px;line-height:1;flex:none;margin-top:1px;padding:0}
+.ck.on{background:var(--ok);border-color:var(--ok)}
+.step .n{width:26px;height:26px;border-radius:50%;background:var(--pri);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+.step.done{border-color:var(--ok);color:var(--ok)}.step.done .n{background:var(--ok)}
+.step.fin{background:var(--ok);border-color:var(--ok);color:#fff}.step.fin .n{background:#fff;color:var(--ok)}
+iframe.pv{width:100%;height:46vh;border:1px solid var(--line);border-radius:12px;background:#fff}
+label.fl{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+input.in,select.in{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:15px;background:#fff}
+pre.out{background:var(--bg);border-radius:10px;padding:10px;font-size:12.5px;white-space:pre-wrap;word-break:break-all;margin:10px 0 0}
+.prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;width:40%;background:var(--run);animation:mv 1.4s ease-in-out infinite}
+@keyframes mv{0%{margin-left:-40%}100%{margin-left:100%}}
+</style>
+</head>
+<body>
+<header>
+  <div style="flex:1"><h1 id="ttl">블로그 관리</h1><div class="sub" id="sub"></div></div>
+  <button id="bRefresh" data-act="refresh" aria-label="새로고침">⟳</button>
+  <button data-act="settings" aria-label="설정">⚙</button>
+</header>
+<main id="view"></main>
+<nav id="tabs">
+  <button data-act="tab" data-tab="home"><span class="ic">📊</span>종합 현황</button>
+  <button data-act="tab" data-tab="tistory"><span class="ic">✍️</span>티스토리<span class="badge" id="bdg" hidden></span></button>
+  <button data-act="tab" data-tab="blogger"><span class="ic">🌐</span>블로그스팟</button>
+</nav>
+<div id="sheet" hidden></div>
+<div id="modal" hidden></div>
+<div id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- 기본 설정 ---------- */
+const WF = { tistory: 'tistory_to_phone.yml', blogger: 'blogger_auto.yml' };
+const DEFAULT_CFG = {
+  repo: 'sigamsixx-netizen/blogger-auto-cloud',
+  token: '',
+  blog: 'https://bsroad.blogspot.com',
+  tistory: 'https://myblog70.tistory.com/manage/newpost/'
+};
+const qs = new URLSearchParams(location.search);
+let DEMO = window.__DEMO__ === 1 || qs.has('demo') || location.hash.includes('demo');
+
+/* ---------- 도구 ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('blogapp.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('blogapp.' + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem('blogapp.' + k); } catch (e) {} }
+};
+const getCfg = () => Object.assign({}, DEFAULT_CFG, store.get('cfg', {}));
+const KST_DAY = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' });
+const dayKey = (d) => KST_DAY.format(new Date(d));
+const todayKey = () => KST_DAY.format(new Date());
+const HM = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+const hm = (d) => HM.format(new Date(d));
+function ago(d) {
+  const s = (Date.now() - new Date(d).getTime()) / 1000;
+  if (s < 60) return '방금';
+  if (s < 3600) return Math.floor(s / 60) + '분 전';
+  if (s < 86400) return Math.floor(s / 3600) + '시간 전';
+  return Math.floor(s / 86400) + '일 전';
+}
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* 아래 방식으로 다시 시도 */ }
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try { ta.setSelectionRange(0, 1e9); } catch (e) {}
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove(); return ok;
+}
+
+/* ---------- 데이터 접근 (GitHub / 블로그) ---------- */
+class GhError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+async function gh(path, { method = 'GET', body, raw = false } = {}) {
+  const cfg = getCfg();
+  const headers = { 'Authorization': 'Bearer ' + cfg.token, 'Accept': raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  if (body) headers['Content-Type'] = 'application/json';
+  const res = await fetch(`https://api.github.com/repos/${cfg.repo}${path}`, { method, headers, cache: 'no-store', body: body ? JSON.stringify(body) : undefined });
+  if (!res.ok) {
+    let m = ''; try { m = (await res.json()).message || ''; } catch (e) {}
+    throw new GhError(res.status, m);
+  }
+  if (res.status === 204) return null;
+  return raw ? res.text() : res.json();
+}
+function jsonp(url, timeout = 12000) {
+  return new Promise((resolve, reject) => {
+    const cb = '__bf' + Date.now() + Math.floor(Math.random() * 1e4);
+    const s = document.createElement('script');
+    const t = setTimeout(() => { done(); reject(new Error('시간 초과')); }, timeout);
+    function done() { clearTimeout(t); delete window[cb]; s.remove(); }
+    window[cb] = (d) => { done(); resolve(d); };
+    s.onerror = () => { done(); reject(new Error('불러오기 실패')); };
+    s.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb;
+    document.head.appendChild(s);
+  });
+}
+const realApi = {
+  repo: () => gh(''),
+  async workflows() { return (await gh('/actions/workflows')).workflows; },
+  async runs(id) { return (await gh(`/actions/workflows/${id}/runs?per_page=12`)).workflow_runs; },
+  async file(path) {
+    try { return await gh(`/contents/${path}`, { raw: true }); }
+    catch (e) { if (e instanceof GhError && e.status === 404) return null; throw e; }
+  },
+  dispatch: (id, ref, inputs) => gh(`/actions/workflows/${id}/dispatches`, { method: 'POST', body: { ref, inputs } }),
+  setEnabled: (id, on) => gh(`/actions/workflows/${id}/${on ? 'enable' : 'disable'}`, { method: 'PUT' }),
+  async feed() {
+    const base = getCfg().blog.replace(/\/$/, '');
+    const d = await jsonp(`${base}/feeds/posts/summary?alt=json-in-script&max-results=60`);
+    const f = d.feed;
+    const posts = (f.entry || []).map((e) => ({
+      title: e.title.$t,
+      url: ((e.link || []).find((l) => l.rel === 'alternate') || {}).href || '',
+      published: e.published.$t,
+      category: (e.category && e.category[0] && e.category[0].term) || ''
+    }));
+    return { total: +f.openSearch$totalResults.$t, posts };
+  }
+};
+
+/* ---------- 데모 데이터 (연결 전에 화면만 둘러보기) ---------- */
+const demoApi = (() => {
+  const now = Date.now(), H = 3600e3;
+  const iso = (ms) => new Date(ms).toISOString();
+  let runId = 100;
+  const runs = { tistory: [], blogger: [] };
+  [[2.5, 'success', 'schedule'], [8, 'success', 'schedule'], [20, 'failure', 'schedule'], [27, 'success', 'schedule'], [44, 'success', 'workflow_dispatch']].forEach(([h, c, e], i) =>
+    runs.tistory.push({ id: runId++, status: 'completed', conclusion: c, event: e, created_at: iso(now - h * H) }));
+  [[5, 'success', 'schedule'], [6, 'success', 'schedule'], [7, 'success', 'schedule'], [29, 'success', 'schedule'], [30, 'failure', 'schedule'], [31, 'success', 'schedule']].forEach(([h, c, e]) =>
+    runs.blogger.push({ id: runId++, status: 'completed', conclusion: c, event: e, created_at: iso(now - h * H) }));
+  const titles = ['겨울철 음식 섭취와 노로바이러스 장염 예방 수칙', '겨울철 도시가스 요금 절약 방법과 캐시백 신청 안내', '2026년 건강검진 대상자 조회 방법 기준 확인', '자연휴양림 주말 예약 방법과 추첨제 신청 기준', '겨울 배추 올바른 보관법과 냉장고 보관 기간', '근로장려금 신청 자격과 지급 시기 정리', '독감 예방접종 대상과 무료 접종 기간 안내', '난방비 지원 에너지바우처 신청 방법', '연말정산 월세 세액공제 요건 확인', '청년도약계좌 가입 조건과 정부 기여금'];
+  const cats = ['요리·제철음식', '생활비 절약', '건강·생활안전', '여행·축제', '요리·제철음식', '정부지원·세금', '건강·생활안전', '생활비 절약', '재테크·금융', '재테크·금융'];
+  const posts = [];
+  for (let i = 0; i < 40; i++) posts.push({ title: titles[i % titles.length] + (i >= 10 ? ` (${i})` : ''), url: 'https://bsroad.blogspot.com/', published: iso(now - (i * 0.9 + 3) * H), category: cats[i % cats.length] });
+  const mk = (i, hAgo, title, cat, body) => ({ id: 'd' + i, created: iso(now - hAgo * H), title, category: cat, topic: title, body_html: body });
+  const body = (t) => `<img src="" alt="" style="display:none"><h2>핵심 요약</h2><ul><li>대상: 해당 제도를 이용하려는 일반 가구</li><li>기간: 공식 안내 기준 연중 상시</li><li>방법: 정부24 또는 관련 기관 홈페이지에서 신청</li></ul><h2>${esc(t)}에서 먼저 확인할 것</h2><p>공식 자료를 바탕으로 정리한 본문 문단입니다. 실제 글에는 표와 단계별 설명, 참고한 공식 자료 링크가 들어갑니다.</p><table border="1" cellpadding="6"><tr><th>구분</th><th>내용</th></tr><tr><td>대상</td><td>일반 가구</td></tr></table><h2>자주 묻는 질문</h2><p>Q. 언제까지 신청하나요?<br>A. 공식 공고의 기간을 확인하세요.</p>`;
+  const drafts = [
+    mk(1, 1.2, '근로장려금 신청 자격과 지급 시기, 헷갈리는 3가지 정리', '정부지원·세금', body('근로장려금')),
+    mk(2, 1.2, '독감 예방접종 무료 대상과 접종 기간 확인 방법', '건강·생활안전', body('독감 예방접종')),
+    mk(3, 1.1, '난방비 에너지바우처 신청 방법과 사용처 안내', '생활비 절약', body('에너지바우처')),
+    mk(4, 9, '겨울 제철 굴 고르는 법과 보관 요령', '요리·제철음식', body('제철 굴')),
+    mk(5, 9, '연말정산 월세 세액공제 요건과 필요 서류', '정부지원·세금', body('월세 세액공제')),
+    mk(6, 30, '겨울철 한랭질환 예방 수칙과 응급처치 방법', '건강·생활안전', body('한랭질환'))
+  ];
+  const state = { drafts: { drafts, last_run: { at: iso(now - 1.1 * H), requested: 5, made: 3, skipped: 1, failed: 1, note: '공식 자료를 찾지 못해 1개 건너뜀' }, updated: iso(now - 1 * H) }, bloggerOn: true };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  return {
+    async repo() { await wait(150); return { default_branch: 'main' }; },
+    async workflows() { return [{ id: 1, path: '.github/workflows/tistory_to_phone.yml', state: 'active', name: '티스토리' }, { id: 2, path: '.github/workflows/blogger_auto.yml', state: state.bloggerOn ? 'active' : 'disabled_manually', name: '블로그스팟' }]; },
+    async runs(id) { await wait(100); return (id === 1 ? runs.tistory : runs.blogger).slice(); },
+    async file(path) { await wait(100); return path === 'tistory_drafts.json' ? JSON.stringify(state.drafts) : null; },
+    async dispatch(id, ref, inputs) {
+      await wait(200);
+      const r = { id: runId++, status: 'in_progress', conclusion: null, event: 'workflow_dispatch', created_at: iso(Date.now()) };
+      (id === 1 ? runs.tistory : runs.blogger).unshift(r);
+      setTimeout(() => {
+        r.status = 'completed'; r.conclusion = 'success';
+        if (id === 1) {
+          const n = Math.min(+((inputs || {}).count || 1), 5);
+          for (let i = 0; i < n; i++) state.drafts.drafts.push(mk(100 + state.drafts.drafts.length, 0, '새로 만든 임시글 ' + (i + 1) + ' (데모)', '생활비 절약', body('데모')));
+          state.drafts.last_run = { at: iso(Date.now()), requested: n, made: n, skipped: 0, failed: 0, note: '' };
+        }
+      }, 6000);
+      return null;
+    },
+    async setEnabled(id, on) { await wait(150); state.bloggerOn = on; return null; },
+    async feed() { await wait(150); return { total: 223, posts }; }
+  };
+})();
+let api = DEMO ? demoApi : realApi;
+
+/* ---------- 상태 ---------- */
+const TABS = ['home', 'tistory', 'blogger'];
+const S = {
+  tab: TABS.includes(window.__TAB__) ? window.__TAB__ : (TABS.includes(location.hash.replace('#', '').split('&')[0]) ? location.hash.replace('#', '').split('&')[0] : 'home'),
+  loading: false, wf: {}, runs: { tistory: [], blogger: [] }, drafts: null, posts: [], total: null,
+  errors: {}, loadedAt: null, branch: 'main', filter: 'wait',
+  makeCount: store.get('makeCount', 5), makeTelegram: store.get('makeTelegram', false),
+  pending: store.get('pending', null), polling: false, sheetId: null
+};
+let DS = store.get('dstate', {}); // 임시글별 복사/발행 표시: { id: {t,b,done,skip} }
+const saveDS = () => store.set('dstate', DS);
+const hasAuth = () => DEMO || !!getCfg().token;
+// d.published: 클라우드가 티스토리 RSS와 비교해서 '이미 올라갔다'고 자동 확인한 글
+const dstat = (d) => { const x = DS[d.id] || {}; return (x.done || d.published) ? 'done' : x.skip ? 'skip' : (x.t || x.b) ? 'copied' : 'wait'; };
+const draftList = () => ((S.drafts && S.drafts.drafts) || []).slice().reverse();
+
+function errText(e) {
+  if (!(e instanceof GhError)) return '인터넷 연결 또는 회사망 차단을 확인해 주세요 (' + (e && e.message ? e.message : '오류') + ')';
+  if (e.status === 401) return '토큰이 틀렸거나 만료됐어요. 설정에서 새 토큰을 넣어 주세요.';
+  if (e.status === 403) return '권한이 부족해요. 토큰에 Actions(읽기·쓰기), Contents(읽기) 권한이 필요해요.';
+  if (e.status === 404) return '저장소를 못 찾았어요. 저장소 이름과 토큰의 저장소 선택을 확인해 주세요.';
+  if (e.status === 422) return '실행을 시작하지 못했어요: ' + e.message;
+  return 'GitHub 오류 ' + e.status + ' ' + e.message;
+}
+function runState(r) {
+  if (r.status !== 'completed') return { t: '실행 중', c: 'run' };
+  switch (r.conclusion) {
+    case 'success': return { t: '성공', c: 'ok' };
+    case 'failure': return { t: '실패', c: 'bad' };
+    case 'cancelled': return { t: '취소', c: 'mute' };
+    case 'skipped': return { t: '건너뜀', c: 'mute' };
+    default: return { t: r.conclusion || '?', c: 'mute' };
+  }
+}
+const evText = (e) => ({ schedule: '예약', workflow_dispatch: '수동' }[e] || e);
+
+/* ---------- 불러오기 ---------- */
+async function loadAll() {
+  if (S.loading) return;
+  S.loading = true; S.errors = {}; paintHeader();
+  const cfg = getCfg();
+  const jobs = [];
+  jobs.push((async () => { try { const f = await api.feed(); S.posts = f.posts; S.total = f.total; } catch (e) { S.errors.feed = e; } })());
+  if (hasAuth()) {
+    try {
+      const [repo, wfs] = await Promise.all([api.repo(), api.workflows()]);
+      S.branch = repo.default_branch || 'main'; S.wf = {};
+      for (const w of wfs) { const file = w.path.split('/').pop(); for (const k in WF) if (WF[k] === file) S.wf[k] = { id: w.id, state: w.state, name: w.name }; }
+      for (const k in WF) if (!S.wf[k]) S.errors['wf_' + k] = new Error('워크플로 파일 ' + WF[k] + ' 을(를) 저장소에서 못 찾았어요');
+    } catch (e) { S.errors.repo = e; }
+    for (const k in WF) {
+      if (!S.wf[k]) continue;
+      jobs.push((async () => { try { S.runs[k] = await api.runs(S.wf[k].id); } catch (e) { S.errors['runs_' + k] = e; } })());
+    }
+    jobs.push((async () => {
+      try { const t = await api.file('tistory_drafts.json'); S.drafts = t ? JSON.parse(t) : { drafts: [], missing: true }; }
+      catch (e) { S.errors.drafts = e; }
+    })());
+  }
+  await Promise.all(jobs);
+  S.loadedAt = Date.now(); S.loading = false;
+  render(); pollPending();
+}
+function clearPending() { S.pending = null; store.del('pending'); }
+async function pollPending() {
+  const p = S.pending; if (!p || S.polling || !S.wf[p.wf]) return;
+  S.polling = true;
+  try {
+    S.runs[p.wf] = await api.runs(S.wf[p.wf].id);
+    const run = (S.runs[p.wf] || []).find((r) => r.event === 'workflow_dispatch' && new Date(r.created_at).getTime() >= p.at - 30000);
+    if (run && run.status === 'completed') {
+      clearPending();
+      if (p.wf === 'tistory') { try { const t = await api.file('tistory_drafts.json'); S.drafts = t ? JSON.parse(t) : { drafts: [] }; } catch (e) {} }
+      toast(run.conclusion === 'success' ? '완료됐어요' : '끝났지만 실패로 표시됐어요 (종합 현황 확인)');
+    } else if (Date.now() - p.at > 45 * 60e3) { clearPending(); }
+  } catch (e) { /* 다음 주기에 다시 */ }
+  S.polling = false; render();
+}
+setInterval(() => { if (S.pending && !document.hidden) pollPending(); }, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.loadedAt && Date.now() - S.loadedAt > 120000) loadAll(); });
+
+/* ---------- 화면 ---------- */
+function paintHeader() {
+  $('#ttl').textContent = { home: '종합 현황', tistory: '티스토리', blogger: '블로그스팟' }[S.tab];
+  $('#sub').textContent = (DEMO ? '데모 화면 · ' : '') + (S.loading ? '불러오는 중…' : S.loadedAt ? '업데이트 ' + ago(S.loadedAt) : '');
+  $('#bRefresh').classList.toggle('spin', S.loading);
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === S.tab));
+  const waiting = draftList().filter((d) => ['wait', 'copied'].includes(dstat(d))).length;
+  const bdg = $('#bdg'); bdg.hidden = !waiting; bdg.textContent = waiting;
+}
+function render() {
+  paintHeader();
+  const y = window.scrollY;
+  const html = { home: renderHome, tistory: renderTistory, blogger: renderBlogger }[S.tab]();
+  $('#view').innerHTML = html;
+  window.scrollTo(0, y);
+}
+function onboardCard() {
+  return `<div class="card"><h2>처음 한 번만 연결하면 돼요</h2>
+  <p class="note" style="margin:0 0 8px">앱이 GitHub의 자동화 상태를 읽고 실행하려면 '토큰'이 필요해요. 토큰은 이 폰에만 저장되고 다른 곳으로 보내지 않아요.</p>
+  <ol class="note" style="margin:0 0 10px;padding-left:18px">
+   <li>아래 버튼으로 GitHub 토큰 만드는 화면을 열어요</li>
+   <li>저장소는 <b>blogger-auto-cloud 하나만</b> 선택, 권한은 <b>Actions: 읽기·쓰기</b>, <b>Contents: 읽기</b></li>
+   <li>만든 토큰을 ⚙ 설정에 붙여넣어요</li></ol>
+  <a class="btn block" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 토큰 만들기</a>
+  <div class="row" style="margin-top:8px"><button class="btn sec" style="flex:1" data-act="settings">⚙ 설정 열기</button><button class="btn ghost" style="flex:1" data-act="demo-on">데모로 둘러보기</button></div></div>`;
+}
+function errorCards() {
+  const out = [];
+  const seen = new Set();
+  for (const k in S.errors) {
+    if (k === 'feed') continue;
+    const m = S.errors[k] instanceof GhError || k.startsWith('wf_') ? (k.startsWith('wf_') ? S.errors[k].message : errText(S.errors[k])) : errText(S.errors[k]);
+    if (seen.has(m)) continue; seen.add(m);
+    out.push(`<div class="alert bad"><b>불러오기 문제</b>${esc(m)}</div>`);
+  }
+  return out.join('');
+}
+function runsList(items) {
+  if (!items.length) return '<div class="empty">실행 기록이 없어요</div>';
+  return '<div class="list">' + items.map((x) => {
+    const st = runState(x.r);
+    return `<div class="item"><div class="grow"><div class="t">${esc(x.label)}</div><div class="m">${esc(hm(x.r.created_at))} · ${esc(ago(x.r.created_at))} · ${esc(evText(x.r.event))}</div></div><span class="tag ${st.c}">${st.t}</span></div>`;
+  }).join('') + '</div>';
+}
+
+function renderHome() {
+  const out = [];
+  if (!hasAuth()) out.push(onboardCard());
+  out.push(errorCards());
+  const posts = S.posts || [];
+  const today = posts.filter((p) => dayKey(p.published) === todayKey()).length;
+  const week = posts.filter((p) => Date.now() - new Date(p.published).getTime() < 7 * 864e5).length;
+  const perDay = Math.round((week / 7) * 10) / 10;
+  const bOn = S.wf.blogger && S.wf.blogger.state === 'active';
+  const tRuns = S.runs.tistory || [], bRuns = S.runs.blogger || [];
+  const lastRun = (arr) => arr.find((r) => r.status === 'completed');
+  const lt = lastRun(tRuns), lb = lastRun(bRuns);
+
+  if (hasAuth() && S.wf.blogger) {
+    if (bOn) out.push(`<div class="alert warn"><b>블로그스팟 자동 발행이 켜져 있어요${week ? ` (하루 약 ${perDay}개)` : ''}</b>애드센스 '가치가 별로 없는 콘텐츠' 검토 중에는 새 글을 더 올리지 않는 쪽을 권해요. 글이 쌓일수록 같은 지적이 반복될 수 있어요.<br><button class="btn sec" data-act="tab" data-tab="blogger">블로그스팟 탭에서 끄기</button></div>`);
+    else out.push(`<div class="alert ok"><b>블로그스팟 자동 발행이 꺼져 있어요</b>새 글이 올라가지 않아요. 켜려면 블로그스팟 탭을 보세요.</div>`);
+  }
+  for (const [k, name, r] of [['tistory', '티스토리 임시글', lt], ['blogger', '블로그스팟 발행', lb]]) {
+    if (r && r.conclusion === 'failure') out.push(`<div class="alert bad"><b>${name} 마지막 실행이 실패했어요</b>${esc(hm(r.created_at))} (${esc(ago(r.created_at))}). 한도·공식 자료 부족·품질 검사 탈락일 수 있어요.${k === 'tistory' && S.drafts && S.drafts.last_run && S.drafts.last_run.note ? '<br>사유: ' + esc(S.drafts.last_run.note) : ''}</div>`);
+  }
+  const dl = draftList();
+  const waiting = dl.filter((d) => ['wait', 'copied'].includes(dstat(d))).length;
+  const madeToday = dl.filter((d) => dayKey(d.created) === todayKey()).length;
+  const doneN = dl.filter((d) => dstat(d) === 'done').length;
+  out.push(`<div class="card"><h2>블로그스팟</h2><div class="grid">
+    <div class="stat"><div class="k">전체 글</div><div class="v">${S.total == null ? '-' : S.total}</div><div class="s">공개 중</div></div>
+    <div class="stat"><div class="k">오늘 발행</div><div class="v">${S.posts.length ? today : '-'}</div><div class="s">최근 7일 ${S.posts.length ? week : '-'}개</div></div>
+    <div class="stat"><div class="k">자동 발행</div><div class="v" style="color:${bOn ? 'var(--warn)' : 'var(--ok)'}">${S.wf.blogger ? (bOn ? '켜짐' : '꺼짐') : '-'}</div><div class="s">${lb ? '마지막 ' + esc(ago(lb.created_at)) : ' '}</div></div>
+    <div class="stat"><div class="k">마지막 실행</div><div class="v">${lb ? runState(lb).t : '-'}</div><div class="s">${lb ? esc(hm(lb.created_at)) : ' '}</div></div></div>
+    <button class="btn sec block" style="margin-top:10px" data-act="tab" data-tab="blogger">블로그스팟 자세히</button></div>`);
+  out.push(`<div class="card"><h2>티스토리 임시글</h2><div class="grid">
+    <div class="stat"><div class="k">발행 대기</div><div class="v" style="color:${waiting ? 'var(--pri)' : 'inherit'}">${S.drafts ? waiting : '-'}</div><div class="s">복사해서 올릴 글</div></div>
+    <div class="stat"><div class="k">오늘 만든 글</div><div class="v">${S.drafts ? madeToday : '-'}</div><div class="s">앱에 저장된 것 ${dl.length}개</div></div>
+    <div class="stat"><div class="k">발행 표시</div><div class="v">${S.drafts ? doneN : '-'}</div><div class="s">이 폰에서 완료 표시</div></div>
+    <div class="stat"><div class="k">마지막 실행</div><div class="v">${lt ? runState(lt).t : '-'}</div><div class="s">${lt ? esc(hm(lt.created_at)) : ' '}</div></div></div>
+    <button class="btn block" style="margin-top:10px" data-act="tab" data-tab="tistory">${waiting ? '발행할 글 ' + waiting + '개 보기' : '임시글 만들기'}</button></div>`);
+  const merged = [];
+  tRuns.forEach((r) => merged.push({ r, label: '티스토리 임시글 만들기' }));
+  bRuns.forEach((r) => merged.push({ r, label: '블로그스팟 자동 발행' }));
+  merged.sort((a, b) => new Date(b.r.created_at) - new Date(a.r.created_at));
+  out.push(`<div class="card"><h2>최근 실행 기록</h2>${runsList(merged.slice(0, 8))}</div>`);
+  return out.join('');
+}
+
+function renderTistory() {
+  const out = [];
+  if (!hasAuth()) out.push(onboardCard());
+  out.push(errorCards());
+  const p = S.pending && S.pending.wf === 'tistory' ? S.pending : null;
+  const lr = S.drafts && S.drafts.last_run;
+  out.push(`<div class="card"><h2>임시글 만들기</h2>
+    <p class="note" style="margin:0 0 6px">클라우드에서 공식 자료를 바탕으로 글을 만들어 이 앱에 저장해요. 폰·PC가 꺼져 있어도 돼요.</p>
+    <div class="chips" id="cnt">${[1, 3, 5].map((n) => `<button class="chip ${S.makeCount === n ? 'on' : ''}" data-act="count" data-n="${n}">${n}개</button>`).join('')}</div>
+    <label class="row note" style="margin:4px 0 10px"><input type="checkbox" id="tg" ${S.makeTelegram ? 'checked' : ''} data-act="tg"> 텔레그램으로도 보내기</label>
+    ${p ? (p.count === 0
+        ? `<div class="alert info" style="margin:0"><b>발행 여부를 확인하는 중이에요</b>1~2분 걸려요. 끝나면 목록에 반영돼요.<div class="prog"><i></i></div></div>`
+        : `<div class="alert info" style="margin:0"><b>만드는 중이에요 (${p.count}개 요청)</b>보통 5~15분 걸려요. 앱을 닫아도 계속 만들어지고, 끝나면 아래 목록에 나타나요.<div class="prog"><i></i></div></div>`)
+        : `<button class="btn block" data-act="make" ${hasAuth() ? '' : 'disabled'}>임시글 ${S.makeCount}개 만들기</button>`}
+    ${lr ? `<p class="note" style="margin:10px 0 0">마지막 실행 ${esc(hm(lr.at))}: ${lr.requested}개 요청 → <b>${lr.made}개 완료</b>${lr.skipped ? `, 품질·자료 부족으로 ${lr.skipped}개 건너뜀` : ''}${lr.failed ? `, ${lr.failed}개 오류` : ''}${lr.note ? '<br>' + esc(lr.note) : ''}</p>` : ''}
+  </div>`);
+  if (S.drafts && S.drafts.missing) out.push(`<div class="alert info"><b>아직 앱에 저장된 임시글이 없어요</b>클라우드 파일(tistory_phone_delivery.py, tistory_to_phone.yml)을 GitHub에 올린 뒤 '임시글 만들기'를 눌러 보세요.</div>`);
+  const dl = draftList();
+  const by = { wait: dl.filter((d) => ['wait', 'copied'].includes(dstat(d))), done: dl.filter((d) => dstat(d) === 'done'), skip: dl.filter((d) => dstat(d) === 'skip') };
+  const items = by[S.filter] || [];
+  out.push(`<div class="card"><div class="row sp"><h2 style="margin:0">내 임시글</h2>${by.wait.length ? '<button class="btn" style="padding:8px 14px;font-size:14px" data-act="next">다음 글 열기 ▶</button>' : ''}</div>
+    <div class="chips">${[['wait', '대기 ' + by.wait.length], ['done', '발행함 ' + by.done.length], ['skip', '숨김 ' + by.skip.length]].map(([f, t]) => `<button class="chip ${S.filter === f ? 'on' : ''}" data-act="filter" data-f="${f}">${t}</button>`).join('')}</div>
+    ${items.length ? '<div class="list">' + items.map((d) => {
+      const s = dstat(d);
+      const tag = s === 'copied' ? '<span class="tag warn">복사함</span>' : s === 'done' ? (d.published ? '<span class="tag ok">발행됨 ✓</span>' : '<span class="tag ok">발행함</span>') : s === 'skip' ? '<span class="tag mute">숨김</span>' : '<span class="tag run">대기</span>';
+      return `<div class="item" data-act="open" data-id="${esc(d.id)}" style="cursor:pointer"><button class="ck ${s === 'done' ? 'on' : ''}" data-act="quick-done" data-id="${esc(d.id)}" aria-label="발행 완료 표시">${s === 'done' ? '✓' : ''}</button><div class="grow"><div class="t">${esc(d.title)}</div><div class="m">${d.category ? '<span class="tag">' + esc(d.category) + '</span>' : ''}${esc(hm(d.created))}</div></div>${tag}</div>`;
+    }).join('') + '</div>' : `<div class="empty">${S.filter === 'wait' ? '대기 중인 임시글이 없어요.<br>위에서 만들어 보세요.' : '비어 있어요'}</div>`}
+    <p class="note" style="margin:10px 0 0">왼쪽 동그라미를 누르면 '발행함'으로 표시돼요. 티스토리에 올라간 글은 하루 3번(또는 아래 버튼) 자동으로 확인해서 표시해요.</p>
+    <button class="btn sec block" style="margin-top:8px" data-act="check-pub" ${hasAuth() && !p ? '' : 'disabled'}>티스토리에 올라갔는지 지금 확인</button>
+  </div>`);
+  return out.join('');
+}
+
+function renderBlogger() {
+  const out = [];
+  if (!hasAuth()) out.push(onboardCard());
+  out.push(errorCards());
+  const wf = S.wf.blogger; const on = wf && wf.state === 'active';
+  const p = S.pending && S.pending.wf === 'blogger' ? S.pending : null;
+  const posts = S.posts || [];
+  const week = posts.filter((x) => Date.now() - new Date(x.published).getTime() < 7 * 864e5).length;
+  out.push(`<div class="card"><div class="row sp"><div><h2 style="margin:0">자동 발행</h2><div class="note">${wf ? (on ? '켜짐 · 예약 시간에 글이 올라가요' : '꺼짐 · 새 글이 올라가지 않아요') : '상태를 못 불러왔어요'}</div></div>
+    <button class="sw ${on ? 'on' : ''}" data-act="toggle-auto" aria-label="자동 발행 켜기/끄기" ${wf ? '' : 'disabled'}></button></div>
+    ${on ? `<div class="alert warn" style="margin:12px 0 0"><b>애드센스 검토 중이라면 끄는 것을 권해요</b>'가치가 별로 없는 콘텐츠' 경고는 사이트 전체 글을 보고 판단해요. 새 글을 계속 올리면 정리해도 같은 지적이 반복될 수 있어요.</div>` : ''}
+    <div class="note" style="margin-top:10px">예약 시간(한국시간): 10:05 · 11:15 · 12:25</div></div>`);
+  out.push(`<div class="card"><h2>지금 발행</h2><p class="note" style="margin:0 0 8px">자동 발행이 꺼져 있어도 직접 눌러서 1개를 올릴 수 있어요. 올리면 바로 공개돼요.</p>
+    ${p ? `<div class="alert info" style="margin:0"><b>발행 중이에요</b>1~3분 걸려요.<div class="prog"><i></i></div></div>` : `<button class="btn sec block" data-act="run-blogger" ${wf ? '' : 'disabled'}>글 1개 지금 발행</button>`}</div>`);
+  out.push(`<div class="card"><h2>발행 현황</h2><div class="grid">
+    <div class="stat"><div class="k">전체 글</div><div class="v">${S.total == null ? '-' : S.total}</div></div>
+    <div class="stat"><div class="k">최근 7일</div><div class="v">${posts.length ? week : '-'}</div><div class="s">하루 약 ${posts.length ? Math.round(week / 7 * 10) / 10 : '-'}개</div></div></div></div>`);
+  out.push(`<div class="card"><h2>최근 글</h2>${S.errors.feed ? '<div class="alert bad">블로그 글 목록을 못 불러왔어요. 잠시 뒤 새로고침해 보세요.</div>' : ''}${posts.length ? '<div class="list">' + posts.slice(0, 30).map((x) => `<a class="item" href="${esc(x.url)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="grow"><div class="t">${esc(x.title)}</div><div class="m">${x.category ? '<span class="tag">' + esc(x.category) + '</span>' : ''}${esc(hm(x.published))}</div></div></a>`).join('') + '</div>' : (S.errors.feed ? '' : '<div class="empty">글 목록이 없어요</div>')}</div>`);
+  const runs = (S.runs.blogger || []).map((r) => ({ r, label: '블로그스팟 자동 발행' }));
+  out.push(`<div class="card"><h2>실행 기록</h2>${runsList(runs.slice(0, 8))}</div>`);
+  return out.join('');
+}
+
+/* ---------- 임시글 상세 (복사 단계) ---------- */
+function openSheet(id) {
+  const d = draftList().find((x) => x.id === id); if (!d) return;
+  S.sheetId = id;
+  const cfg = getCfg();
+  const sh = $('#sheet');
+  sh.innerHTML = `<div class="sh-head"><button data-act="close-sheet">← 목록</button><div class="t">${esc(d.title)}</div></div>
+  <div class="sh-body">
+    ${d.published ? '<div class="alert ok"><b>티스토리에 이미 올라간 글이에요</b>같은 제목의 글이 블로그에서 확인됐어요. 중복 발행하지 않도록 주의하세요.</div>' : ''}
+    <div class="card"><div class="t" style="font-size:16px;font-weight:700">${esc(d.title)}</div>
+      <div class="m note" style="margin-top:4px">${d.category ? '카테고리: <b>' + esc(d.category) + '</b> (티스토리에서 직접 선택)' : ''}</div></div>
+    <div class="steps">
+      <button class="step" data-act="copy-title"><span class="n">1</span><span class="lb">제목 복사</span></button>
+      <button class="step" data-act="copy-body"><span class="n">2</span><span class="lb">본문 HTML 복사</span></button>
+      <a class="step" id="stOpen" href="${esc(cfg.tistory)}" target="_blank" rel="noopener" data-act="open-tistory"><span class="n">3</span><span class="lb">티스토리 글쓰기 열기</span></a>
+      <button class="step" data-act="mark-done"><span class="n">4</span><span class="lb">발행했어요 (완료 표시)</span></button>
+    </div>
+    <p class="note">티스토리 글쓰기에서 <b>제목칸에 ①을 붙여넣고</b>, 편집 모드를 <b>HTML</b>로 바꿔 ②를 붙여넣은 뒤 다시 기본 모드로 바꾸면 소제목·사진이 정상으로 보여요. 두 번 복사해야 해서, ①을 붙여넣은 뒤 앱으로 돌아와 ②를 누르면 돼요.</p>
+    <div class="card"><h3>미리보기 (발행 전에 내용을 한 번 읽어 보세요)</h3><iframe class="pv" sandbox="" id="pv"></iframe></div>
+    <div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" data-act="mark-skip">이 글은 안 쓸래요 (숨김)</button><button class="btn ghost" style="flex:1" data-act="mark-undo">표시 되돌리기</button></div>
+  </div>`;
+  sh.hidden = false; sh.scrollTop = 0;
+  $('#pv').srcdoc = `<!doctype html><meta charset="utf-8"><style>body{font-family:sans-serif;padding:12px;font-size:15px;line-height:1.75;word-break:keep-all}img{max-width:100%;height:auto}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px;font-size:13px}</style>` + d.body_html;
+  syncSteps();
+}
+function syncSteps() {
+  const sh = $('#sheet'); if (sh.hidden || !S.sheetId) return;
+  const x = DS[S.sheetId] || {};
+  const set = (act, done, text, fin) => { const b = sh.querySelector(`[data-act="${act}"]`); if (!b) return; b.classList.toggle('done', !!done && !fin); b.classList.toggle('fin', !!fin); b.querySelector('.lb').textContent = text; };
+  set('copy-title', x.t, x.t ? '✓ 제목 복사됨 (다시 복사)' : '제목 복사');
+  set('copy-body', x.b, x.b ? '✓ 본문 복사됨 (다시 복사)' : '본문 HTML 복사');
+  set('mark-done', x.done, x.done ? '✓ 발행 완료로 표시됨' : '발행했어요 (완료 표시)', x.done);
+}
+function closeSheet() { $('#sheet').hidden = true; S.sheetId = null; $('#pv') && ($('#pv').srcdoc = ''); render(); }
+function nextWaiting(exceptId) {
+  return draftList().find((d) => ['wait', 'copied'].includes(dstat(d)) && d.id !== exceptId);
+}
+
+/* ---------- 설정 ---------- */
+function openSettings() {
+  const cfg = getCfg();
+  const m = $('#modal');
+  m.innerHTML = `<div class="box"><div class="row sp"><h2 style="margin:0">설정</h2><button class="btn ghost" data-act="close-modal">닫기</button></div>
+    <label class="fl">GitHub 토큰 ${cfg.token ? '(저장됨 · 바꾸려면 새로 입력)' : ''}</label>
+    <input class="in" id="fTok" type="password" autocomplete="off" placeholder="${cfg.token ? '••••••••••••' : 'github_pat_… 붙여넣기'}">
+    <label class="fl">저장소 (주인/이름)</label><input class="in" id="fRepo" value="${esc(cfg.repo)}" autocapitalize="off" autocomplete="off">
+    <label class="fl">블로그스팟 주소</label><input class="in" id="fBlog" value="${esc(cfg.blog)}" autocapitalize="off" autocomplete="off">
+    <label class="fl">티스토리 글쓰기 주소</label><input class="in" id="fTis" value="${esc(cfg.tistory)}" autocapitalize="off" autocomplete="off">
+    <div class="row" style="margin-top:14px"><button class="btn" style="flex:1" data-act="save-cfg">저장</button><button class="btn sec" style="flex:1" data-act="test-cfg">연결 테스트</button></div>
+    <pre class="out" id="testOut" hidden></pre>
+    <div class="row" style="margin-top:14px"><button class="btn ghost" style="flex:1" data-act="reset-marks">복사·발행 표시 초기화</button><button class="btn ghost" style="flex:1;color:var(--bad)" data-act="clear-token">토큰 지우기</button></div>
+    <p class="note">토큰은 이 폰의 브라우저에만 저장돼요. 토큰을 채팅이나 메신저에 붙여넣지 마세요.</p></div>`;
+  m.hidden = false;
+}
+function readForm() {
+  const cfg = getCfg();
+  const tok = $('#fTok').value.trim();
+  return { token: tok || cfg.token, repo: $('#fRepo').value.trim() || DEFAULT_CFG.repo, blog: $('#fBlog').value.trim() || DEFAULT_CFG.blog, tistory: $('#fTis').value.trim() || DEFAULT_CFG.tistory };
+}
+async function testConn() {
+  const out = $('#testOut'); out.hidden = false; out.textContent = '확인 중…';
+  const prev = store.get('cfg', {}); store.set('cfg', readForm());
+  const lines = [];
+  try {
+    const repo = await realApi.repo(); lines.push('✓ 저장소 연결 (기본 브랜치: ' + repo.default_branch + ')');
+    try { const w = await realApi.workflows(); const names = w.map((x) => x.path.split('/').pop()); lines.push('✓ Actions 읽기 가능 · 워크플로: ' + names.join(', ')); for (const k in WF) if (!names.includes(WF[k])) lines.push('! ' + WF[k] + ' 파일이 없어요'); } catch (e) { lines.push('✗ Actions: ' + errText(e)); }
+    try { await realApi.file('topics_history.log'); lines.push('✓ Contents 읽기 가능'); } catch (e) { lines.push('✗ Contents: ' + errText(e)); }
+    lines.push('※ 실행 권한(쓰기)은 실제로 버튼을 눌러 봐야 확인돼요');
+  } catch (e) { lines.push('✗ ' + errText(e)); }
+  store.set('cfg', prev);
+  out.textContent = lines.join('\n');
+}
+
+/* ---------- 동작 ---------- */
+async function makeDrafts() {
+  if (!hasAuth()) return toast('먼저 설정에서 토큰을 넣어 주세요');
+  if (!S.wf.tistory) return toast('워크플로를 못 찾았어요. 새로고침 후 다시 시도하세요');
+  if (!confirm(`임시글 ${S.makeCount}개를 만들까요?\n(공식 자료를 찾고 검사해서 5~15분 걸려요)`)) return;
+  try {
+    try { await api.dispatch(S.wf.tistory.id, S.branch, { count: String(S.makeCount), telegram: String(S.makeTelegram) }); }
+    catch (e) {
+      if (e instanceof GhError && e.status === 422 && /input/i.test(e.message)) {
+        await api.dispatch(S.wf.tistory.id, S.branch, { count: String(S.makeCount) });
+        toast('실행은 시작했어요. (클라우드 파일이 아직 옛날 버전이라 텔레그램 옵션은 무시돼요)');
+      } else throw e;
+    }
+    S.pending = { wf: 'tistory', at: Date.now(), count: S.makeCount }; store.set('pending', S.pending);
+    toast('시작했어요. 끝나면 목록에 나타나요'); render(); setTimeout(pollPending, 10000);
+  } catch (e) { toast(errText(e)); }
+}
+async function checkPublished() {
+  if (!S.wf.tistory) return toast('워크플로를 못 찾았어요. 새로고침 후 다시 시도하세요');
+  try {
+    await api.dispatch(S.wf.tistory.id, S.branch, { count: '0', telegram: 'false' });
+    S.pending = { wf: 'tistory', at: Date.now(), count: 0 }; store.set('pending', S.pending);
+    toast('확인을 시작했어요. 1~2분 뒤 반영돼요'); render(); setTimeout(pollPending, 10000);
+  } catch (e) { toast(errText(e)); }
+}
+async function runBlogger() {
+  if (!S.wf.blogger) return;
+  if (!confirm('블로그스팟에 새 글 1개를 지금 발행할까요?\n발행되면 바로 공개돼요.')) return;
+  try {
+    await api.dispatch(S.wf.blogger.id, S.branch, {});
+    S.pending = { wf: 'blogger', at: Date.now(), count: 1 }; store.set('pending', S.pending);
+    toast('발행을 시작했어요'); render(); setTimeout(pollPending, 10000);
+  } catch (e) { toast(errText(e)); }
+}
+async function toggleAuto() {
+  const wf = S.wf.blogger; if (!wf) return;
+  const on = wf.state === 'active';
+  const q = on ? '블로그스팟 자동 발행을 끌까요?\n예약 시간이 돼도 새 글이 올라가지 않아요. (언제든 다시 켤 수 있어요)' : '블로그스팟 자동 발행을 켤까요?\n하루 3번 예약 시간에 새 글이 올라가요.';
+  if (!confirm(q)) return;
+  try {
+    await api.setEnabled(wf.id, !on);
+    wf.state = on ? 'disabled_manually' : 'active';
+    toast(on ? '자동 발행을 껐어요' : '자동 발행을 켰어요'); render();
+  } catch (e) { toast(errText(e)); }
+}
+
+document.addEventListener('click', async (ev) => {
+  const el = ev.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act;
+  switch (act) {
+    case 'tab': S.tab = el.dataset.tab; window.scrollTo(0, 0); render(); break;
+    case 'refresh': loadAll(); break;
+    case 'settings': openSettings(); break;
+    case 'close-modal': $('#modal').hidden = true; break;
+    case 'save-cfg': store.set('cfg', readForm()); $('#modal').hidden = true; toast('저장했어요'); S.wf = {}; loadAll(); break;
+    case 'test-cfg': testConn(); break;
+    case 'clear-token': if (confirm('저장된 토큰을 지울까요?')) { const c = getCfg(); c.token = ''; store.set('cfg', c); $('#modal').hidden = true; S.wf = {}; S.drafts = null; toast('지웠어요'); render(); } break;
+    case 'reset-marks': if (confirm('복사·발행 표시를 모두 지울까요?')) { DS = {}; saveDS(); toast('초기화했어요'); $('#modal').hidden = true; render(); } break;
+    case 'demo-on': DEMO = true; api = demoApi; toast('데모 화면이에요 (실제 데이터가 아니에요)'); loadAll(); break;
+    case 'count': S.makeCount = +el.dataset.n; store.set('makeCount', S.makeCount); render(); break;
+    case 'tg': S.makeTelegram = el.checked; store.set('makeTelegram', S.makeTelegram); break;
+    case 'make': makeDrafts(); break;
+    case 'check-pub': checkPublished(); break;
+    case 'quick-done': {
+      const id = el.dataset.id; const d = draftList().find((x) => x.id === id); if (!d) break;
+      if (d.published) { toast('티스토리에서 발행이 자동 확인된 글이에요'); break; }
+      const cur = DS[id] || {};
+      if (cur.done) { DS[id] = Object.assign({}, cur, { done: 0 }); toast('발행 표시를 풀었어요'); }
+      else { DS[id] = Object.assign({}, cur, { done: 1, skip: 0 }); toast('발행함으로 표시했어요'); }
+      saveDS(); render(); break;
+    }
+    case 'run-blogger': runBlogger(); break;
+    case 'toggle-auto': toggleAuto(); break;
+    case 'filter': S.filter = el.dataset.f; render(); break;
+    case 'open': openSheet(el.dataset.id); break;
+    case 'next': { const d = nextWaiting(); if (d) openSheet(d.id); break; }
+    case 'close-sheet': closeSheet(); break;
+    case 'copy-title': case 'copy-body': {
+      const d = draftList().find((x) => x.id === S.sheetId); if (!d) break;
+      const ok = await copyText(act === 'copy-title' ? d.title : d.body_html);
+      if (ok) { DS[d.id] = Object.assign({}, DS[d.id], act === 'copy-title' ? { t: 1 } : { b: 1 }); saveDS(); toast(act === 'copy-title' ? '제목을 복사했어요. 티스토리 제목칸에 붙여넣으세요' : '본문 HTML을 복사했어요. HTML 모드에 붙여넣으세요'); }
+      else toast('복사에 실패했어요. 미리보기 글을 길게 눌러 직접 복사해 주세요');
+      syncSteps(); break;
+    }
+    case 'mark-done': {
+      const id = S.sheetId; if (!id) break;
+      DS[id] = Object.assign({}, DS[id], { done: 1, skip: 0 }); saveDS(); syncSteps();
+      const nx = nextWaiting(id);
+      toast(nx ? '발행 완료로 표시했어요. 다음 글을 열게요' : '발행 완료로 표시했어요. 대기 글이 더 없어요');
+      if (nx) setTimeout(() => openSheet(nx.id), 600); else setTimeout(closeSheet, 600);
+      break;
+    }
+    case 'mark-skip': { const id = S.sheetId; DS[id] = Object.assign({}, DS[id], { skip: 1, done: 0 }); saveDS(); toast('숨겼어요'); closeSheet(); break; }
+    case 'mark-undo': { const id = S.sheetId; delete DS[id]; saveDS(); syncSteps(); toast('표시를 되돌렸어요'); break; }
+    default: break;
+  }
+});
+
+/* ---------- 시작 ---------- */
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
+render();
+loadAll();
+})();
+</script>
+</body>
+</html>

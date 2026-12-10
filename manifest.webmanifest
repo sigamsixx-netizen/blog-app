@@ -1,0 +1,16 @@
+{
+  "name": "블로그 관리",
+  "short_name": "블로그앱",
+  "description": "티스토리 임시글 · 블로그스팟 자동 발행 현황",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f5f7",
+  "theme_color": "#3454d1",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
