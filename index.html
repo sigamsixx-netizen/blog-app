@@ -226,17 +226,17 @@ const demoApi = (() => {
   const cats = ['요리·제철음식', '생활비 절약', '건강·생활안전', '여행·축제', '요리·제철음식', '정부지원·세금', '건강·생활안전', '생활비 절약', '재테크·금융', '재테크·금융'];
   const posts = [];
   for (let i = 0; i < 40; i++) posts.push({ title: titles[i % titles.length] + (i >= 10 ? ` (${i})` : ''), url: 'https://bsroad.blogspot.com/', published: iso(now - (i * 0.9 + 3) * H), category: cats[i % cats.length] });
-  const mk = (i, hAgo, title, cat, body) => ({ id: 'd' + i, created: iso(now - hAgo * H), title, category: cat, topic: title, body_html: body });
+  const mk = (i, hAgo, title, cat, body, saved) => Object.assign({ id: 'd' + i, created: iso(now - hAgo * H), title, category: cat, topic: title, body_html: body }, saved ? { tistory_saved: true, tistory_saved_at: iso(now - hAgo * H) } : {});
   const body = (t) => `<img src="" alt="" style="display:none"><h2>핵심 요약</h2><ul><li>대상: 해당 제도를 이용하려는 일반 가구</li><li>기간: 공식 안내 기준 연중 상시</li><li>방법: 정부24 또는 관련 기관 홈페이지에서 신청</li></ul><h2>${esc(t)}에서 먼저 확인할 것</h2><p>공식 자료를 바탕으로 정리한 본문 문단입니다. 실제 글에는 표와 단계별 설명, 참고한 공식 자료 링크가 들어갑니다.</p><table border="1" cellpadding="6"><tr><th>구분</th><th>내용</th></tr><tr><td>대상</td><td>일반 가구</td></tr></table><h2>자주 묻는 질문</h2><p>Q. 언제까지 신청하나요?<br>A. 공식 공고의 기간을 확인하세요.</p>`;
   const drafts = [
-    mk(1, 1.2, '근로장려금 신청 자격과 지급 시기, 헷갈리는 3가지 정리', '정부지원·세금', body('근로장려금')),
-    mk(2, 1.2, '독감 예방접종 무료 대상과 접종 기간 확인 방법', '건강·생활안전', body('독감 예방접종')),
-    mk(3, 1.1, '난방비 에너지바우처 신청 방법과 사용처 안내', '생활비 절약', body('에너지바우처')),
+    mk(1, 1.2, '근로장려금 신청 자격과 지급 시기, 헷갈리는 3가지 정리', '정부지원·세금', body('근로장려금'), true),
+    mk(2, 1.2, '독감 예방접종 무료 대상과 접종 기간 확인 방법', '건강·생활안전', body('독감 예방접종'), true),
+    mk(3, 1.1, '난방비 에너지바우처 신청 방법과 사용처 안내', '생활비 절약', body('에너지바우처'), true),
     mk(4, 9, '겨울 제철 굴 고르는 법과 보관 요령', '요리·제철음식', body('제철 굴')),
     mk(5, 9, '연말정산 월세 세액공제 요건과 필요 서류', '정부지원·세금', body('월세 세액공제')),
     mk(6, 30, '겨울철 한랭질환 예방 수칙과 응급처치 방법', '건강·생활안전', body('한랭질환'))
   ];
-  const state = { drafts: { drafts, last_run: { at: iso(now - 1.1 * H), requested: 5, made: 3, skipped: 1, failed: 1, note: '공식 자료를 찾지 못해 1개 건너뜀' }, updated: iso(now - 1 * H) }, bloggerOn: true };
+  const state = { drafts: { drafts, last_run: { at: iso(now - 1.1 * H), requested: 5, made: 3, skipped: 1, failed: 1, note: '공식 자료를 찾지 못해 1개 건너뜀', tistory_saved: 3, tistory_error: '', tistory_note: '' }, updated: iso(now - 1 * H) }, bloggerOn: true };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   return {
     async repo() { await wait(150); return { default_branch: 'main' }; },
@@ -251,8 +251,9 @@ const demoApi = (() => {
         r.status = 'completed'; r.conclusion = 'success';
         if (id === 1) {
           const n = Math.min(+((inputs || {}).count || 1), 5);
-          for (let i = 0; i < n; i++) state.drafts.drafts.push(mk(100 + state.drafts.drafts.length, 0, '새로 만든 임시글 ' + (i + 1) + ' (데모)', '생활비 절약', body('데모')));
-          state.drafts.last_run = { at: iso(Date.now()), requested: n, made: n, skipped: 0, failed: 0, note: '' };
+          const ts = (inputs || {}).tistory_save === 'true';
+          for (let i = 0; i < n; i++) state.drafts.drafts.push(mk(100 + state.drafts.drafts.length, 0, '새로 만든 임시글 ' + (i + 1) + ' (데모)', '생활비 절약', body('데모'), ts));
+          state.drafts.last_run = { at: iso(Date.now()), requested: n, made: n, skipped: 0, failed: 0, note: '', tistory_saved: ts ? n : 0, tistory_error: '', tistory_note: '' };
         }
       }, 6000);
       return null;
@@ -269,7 +270,7 @@ const S = {
   tab: TABS.includes(window.__TAB__) ? window.__TAB__ : (TABS.includes(location.hash.replace('#', '').split('&')[0]) ? location.hash.replace('#', '').split('&')[0] : 'home'),
   loading: false, wf: {}, runs: { tistory: [], blogger: [] }, drafts: null, posts: [], total: null,
   errors: {}, loadedAt: null, branch: 'main', filter: 'wait',
-  makeCount: store.get('makeCount', 5), makeTelegram: store.get('makeTelegram', false),
+  makeCount: store.get('makeCount', 5), makeTelegram: store.get('makeTelegram', false), makeTistory: store.get('makeTistory', true),
   pending: store.get('pending', null), polling: false, sheetId: null
 };
 let DS = store.get('dstate', {}); // 임시글별 복사/발행 표시: { id: {t,b,done,skip} }
@@ -442,12 +443,14 @@ function renderTistory() {
   out.push(`<div class="card"><h2>임시글 만들기</h2>
     <p class="note" style="margin:0 0 6px">클라우드에서 공식 자료를 바탕으로 글을 만들어 이 앱에 저장해요. 폰·PC가 꺼져 있어도 돼요.</p>
     <div class="chips" id="cnt">${[1, 3, 5].map((n) => `<button class="chip ${S.makeCount === n ? 'on' : ''}" data-act="count" data-n="${n}">${n}개</button>`).join('')}</div>
+    <label class="row note" style="margin:4px 0 2px"><input type="checkbox" id="ts" ${S.makeTistory ? 'checked' : ''} data-act="ts"> <b>티스토리 임시저장함에도 넣기</b></label>
+    <p class="note" style="margin:0 0 6px 24px;font-size:12px">${S.makeTistory ? '티스토리 로그인 쿠키를 등록해 두었다면 글쓰기 &gt; 임시저장에 바로 들어가요. 등록 전이거나 실패하면 앱에만 저장돼요.' : '끄면 앱에만 저장돼요 (복사해서 올리는 방식).'}</p>
     <label class="row note" style="margin:4px 0 10px"><input type="checkbox" id="tg" ${S.makeTelegram ? 'checked' : ''} data-act="tg"> 텔레그램으로도 보내기</label>
     ${p ? (p.count === 0
         ? `<div class="alert info" style="margin:0"><b>발행 여부를 확인하는 중이에요</b>1~2분 걸려요. 끝나면 목록에 반영돼요.<div class="prog"><i></i></div></div>`
         : `<div class="alert info" style="margin:0"><b>만드는 중이에요 (${p.count}개 요청)</b>보통 5~15분 걸려요. 앱을 닫아도 계속 만들어지고, 끝나면 아래 목록에 나타나요.<div class="prog"><i></i></div></div>`)
         : `<button class="btn block" data-act="make" ${hasAuth() ? '' : 'disabled'}>임시글 ${S.makeCount}개 만들기</button>`}
-    ${lr ? `<p class="note" style="margin:10px 0 0">마지막 실행 ${esc(hm(lr.at))}: ${lr.requested}개 요청 → <b>${lr.made}개 완료</b>${lr.skipped ? `, 품질·자료 부족으로 ${lr.skipped}개 건너뜀` : ''}${lr.failed ? `, ${lr.failed}개 오류` : ''}${lr.note ? '<br>' + esc(lr.note) : ''}</p>` : ''}
+    ${lr ? `<p class="note" style="margin:10px 0 0">마지막 실행 ${esc(hm(lr.at))}: ${lr.requested}개 요청 → <b>${lr.made}개 완료</b>${lr.skipped ? `, 품질·자료 부족으로 ${lr.skipped}개 건너뜀` : ''}${lr.failed ? `, ${lr.failed}개 오류` : ''}${lr.note ? '<br>' + esc(lr.note) : ''}${lr.tistory_saved ? `<br><b>티스토리 임시저장함에 ${lr.tistory_saved}개 저장됨</b>` : ''}</p>${lr.tistory_note ? `<div class="alert ${lr.tistory_error === 'no_cookies' ? 'info' : 'warn'}" style="margin:8px 0 0"><b>티스토리 임시저장 안내</b>${esc(lr.tistory_note)}</div>` : ''}` : ''}
   </div>`);
   if (S.drafts && S.drafts.missing) out.push(`<div class="alert info"><b>아직 앱에 저장된 임시글이 없어요</b>클라우드 파일(tistory_phone_delivery.py, tistory_to_phone.yml)을 GitHub에 올린 뒤 '임시글 만들기'를 눌러 보세요.</div>`);
   const dl = draftList();
@@ -457,7 +460,7 @@ function renderTistory() {
     <div class="chips">${[['wait', '대기 ' + by.wait.length], ['done', '발행함 ' + by.done.length], ['skip', '숨김 ' + by.skip.length]].map(([f, t]) => `<button class="chip ${S.filter === f ? 'on' : ''}" data-act="filter" data-f="${f}">${t}</button>`).join('')}</div>
     ${items.length ? '<div class="list">' + items.map((d) => {
       const s = dstat(d);
-      const tag = s === 'copied' ? '<span class="tag warn">복사함</span>' : s === 'done' ? (d.published ? '<span class="tag ok">발행됨 ✓</span>' : '<span class="tag ok">발행함</span>') : s === 'skip' ? '<span class="tag mute">숨김</span>' : '<span class="tag run">대기</span>';
+      const tag = s === 'copied' ? '<span class="tag warn">복사함</span>' : s === 'done' ? (d.published ? '<span class="tag ok">발행됨 ✓</span>' : '<span class="tag ok">발행함</span>') : s === 'skip' ? '<span class="tag mute">숨김</span>' : (d.tistory_saved ? '<span class="tag run">티스토리 임시저장됨</span>' : '<span class="tag run">대기</span>');
       return `<div class="item" data-act="open" data-id="${esc(d.id)}" style="cursor:pointer"><button class="ck ${s === 'done' ? 'on' : ''}" data-act="quick-done" data-id="${esc(d.id)}" aria-label="발행 완료 표시">${s === 'done' ? '✓' : ''}</button><div class="grow"><div class="t">${esc(d.title)}</div><div class="m">${d.category ? '<span class="tag">' + esc(d.category) + '</span>' : ''}${esc(hm(d.created))}</div></div>${tag}</div>`;
     }).join('') + '</div>' : `<div class="empty">${S.filter === 'wait' ? '대기 중인 임시글이 없어요.<br>위에서 만들어 보세요.' : '비어 있어요'}</div>`}
     <p class="note" style="margin:10px 0 0">왼쪽 동그라미를 누르면 '발행함'으로 표시돼요. 티스토리에 올라간 글은 하루 3번(또는 아래 버튼) 자동으로 확인해서 표시해요.</p>
@@ -498,6 +501,7 @@ function openSheet(id) {
   sh.innerHTML = `<div class="sh-head"><button data-act="close-sheet">← 목록</button><div class="t">${esc(d.title)}</div></div>
   <div class="sh-body">
     ${d.published ? '<div class="alert ok"><b>티스토리에 이미 올라간 글이에요</b>같은 제목의 글이 블로그에서 확인됐어요. 중복 발행하지 않도록 주의하세요.</div>' : ''}
+    ${d.tistory_saved && !d.published ? '<div class="alert info"><b>티스토리 임시저장함에 이미 들어 있어요</b>아래 복사는 필요 없어요. 티스토리 글쓰기 화면의 \'임시저장 N\' 버튼에서 이 제목을 골라 열고, 카테고리를 확인한 뒤 발행하세요. 발행하면 앱이 자동으로 \'발행됨\'으로 바꿔요.</div>' : ''}
     <div class="card"><div class="t" style="font-size:16px;font-weight:700">${esc(d.title)}</div>
       <div class="m note" style="margin-top:4px">${d.category ? '카테고리: <b>' + esc(d.category) + '</b> (티스토리에서 직접 선택)' : ''}</div></div>
     <div class="steps">
@@ -569,13 +573,17 @@ async function makeDrafts() {
   if (!S.wf.tistory) return toast('워크플로를 못 찾았어요. 새로고침 후 다시 시도하세요');
   if (!confirm(`임시글 ${S.makeCount}개를 만들까요?\n(공식 자료를 찾고 검사해서 5~15분 걸려요)`)) return;
   try {
-    try { await api.dispatch(S.wf.tistory.id, S.branch, { count: String(S.makeCount), telegram: String(S.makeTelegram) }); }
-    catch (e) {
-      if (e instanceof GhError && e.status === 422 && /input/i.test(e.message)) {
-        await api.dispatch(S.wf.tistory.id, S.branch, { count: String(S.makeCount) });
-        toast('실행은 시작했어요. (클라우드 파일이 아직 옛날 버전이라 텔레그램 옵션은 무시돼요)');
-      } else throw e;
+    // 클라우드 파일이 옛날 버전이면 모르는 입력(422)을 거절하므로, 입력을 하나씩 줄여 가며 다시 시도한다
+    const full = { count: String(S.makeCount), telegram: String(S.makeTelegram), tistory_save: String(S.makeTistory) };
+    const variants = [full, { count: full.count, telegram: full.telegram }, { count: full.count }];
+    let used = 0;
+    for (; used < variants.length; used++) {
+      try { await api.dispatch(S.wf.tistory.id, S.branch, variants[used]); break; }
+      catch (e) {
+        if (!(e instanceof GhError && e.status === 422 && /input/i.test(e.message)) || used === variants.length - 1) throw e;
+      }
     }
+    if (used > 0) toast(S.makeTistory && used >= 1 ? '실행은 시작했어요. (클라우드 파일이 옛날 버전이라 티스토리 임시저장 옵션은 무시돼요)' : '실행은 시작했어요. (클라우드 파일이 옛날 버전이라 일부 옵션은 무시돼요)');
     S.pending = { wf: 'tistory', at: Date.now(), count: S.makeCount }; store.set('pending', S.pending);
     toast('시작했어요. 끝나면 목록에 나타나요'); render(); setTimeout(pollPending, 10000);
   } catch (e) { toast(errText(e)); }
@@ -652,6 +660,7 @@ document.addEventListener('click', async (ev) => {
     case 'demo-on': DEMO = true; api = demoApi; toast('데모 화면이에요 (실제 데이터가 아니에요)'); loadAll(); break;
     case 'count': S.makeCount = +el.dataset.n; store.set('makeCount', S.makeCount); render(); break;
     case 'tg': S.makeTelegram = el.checked; store.set('makeTelegram', S.makeTelegram); break;
+    case 'ts': S.makeTistory = el.checked; store.set('makeTistory', S.makeTistory); render(); break;
     case 'make': makeDrafts(); break;
     case 'check-pub': checkPublished(); break;
     case 'quick-done': {
