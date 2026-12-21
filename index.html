@@ -503,15 +503,14 @@ function openSheet(id) {
     ${d.published ? '<div class="alert ok"><b>티스토리에 이미 올라간 글이에요</b>같은 제목의 글이 블로그에서 확인됐어요. 중복 발행하지 않도록 주의하세요.</div>' : ''}
     ${d.tistory_saved && !d.published ? '<div class="alert info"><b>티스토리 임시저장함에 이미 들어 있어요</b>아래 복사는 필요 없어요. 티스토리 글쓰기 화면의 \'임시저장 N\' 버튼에서 이 제목을 골라 열고, 카테고리를 확인한 뒤 발행하세요. 발행하면 앱이 자동으로 \'발행됨\'으로 바꿔요.</div>' : ''}
     <div class="card"><div class="t" style="font-size:16px;font-weight:700">${esc(d.title)}</div>
-      <div class="m note" style="margin-top:4px">${d.category ? '카테고리: <b>' + esc(d.category) + '</b> (티스토리에서 직접 선택)' : ''}</div></div>
+      ${d.category ? '<div style="margin-top:8px;padding:10px 12px;background:#fff4f4;border:2px dashed var(--pri);border-radius:12px;font-size:17px;font-weight:800;color:var(--pri)">카테고리 선택: ' + esc(d.category) + '</div>' : ''}</div>
     <div class="steps">
-      <button class="step" data-act="copy-title"><span class="n">1</span><span class="lb">제목 복사</span></button>
-      <button class="step" data-act="copy-body"><span class="n">2</span><span class="lb">본문 HTML 복사</span></button>
-      <a class="step" id="stOpen" href="${esc(cfg.tistory)}" target="_blank" rel="noopener" data-act="open-tistory"><span class="n">3</span><span class="lb">티스토리 글쓰기 열기 (새 창)</span></a>
-      <button class="step" data-act="mark-done"><span class="n">4</span><span class="lb">발행했어요 (완료 표시)</span></button>
+      <button class="step" data-act="copy-title-open"><span class="n">1</span><span class="lb">제목 복사 + 티스토리 열기 (한 번에)</span></button>
+      <button class="step" data-act="copy-body"><span class="n">2</span><span class="lb">본문 HTML 복사 (앱으로 돌아와서)</span></button>
+      <button class="step" data-act="mark-done"><span class="n">3</span><span class="lb">저장·발행 끝 → 다음 글로</span></button>
     </div>
-    <div class="row" style="gap:8px;margin:-4px 0 10px"><button class="btn ghost" style="flex:1;font-size:13px;padding:10px 6px" data-act="open-tistory-any">③이 안 열리면: 기본 브라우저로 열기</button><button class="btn ghost" style="flex:1;font-size:13px;padding:10px 6px" data-act="copy-tistory-url">글쓰기 주소만 복사</button></div>
-    <p class="note">티스토리는 <b>새 창(크롬 앱)</b>으로 열려요. 제목칸에 ①을 붙여넣은 뒤에는 <b>뒤로가기를 누르지 말고</b> 화면 아래에서 위로 쓸어올리거나 최근 앱(▥) 버튼으로 이 앱으로 돌아와 ②를 복사하세요. 다시 티스토리 창을 고르면 제목이 그대로 남아 있어요. 본문은 편집 모드를 <b>HTML</b>로 바꿔 붙여넣은 뒤 다시 기본 모드로 바꾸면 소제목·사진이 정상으로 보여요.</p>
+    <div class="row" style="gap:8px;margin:-4px 0 10px"><button class="btn ghost" style="flex:1;font-size:13px;padding:10px 6px" data-act="open-tistory-any">①이 안 열리면: 기본 브라우저로 열기</button><button class="btn ghost" style="flex:1;font-size:13px;padding:10px 6px" data-act="copy-tistory-url">글쓰기 주소만 복사</button></div>
+    <p class="note"><b>순서</b> ① 누르면 제목이 복사되고 크롬 새 창이 열려요 → 제목칸에 붙여넣기 → <b>뒤로가기 말고</b> 최근 앱(▥)으로 이 앱 복귀 → ② 누르고 티스토리로 돌아가 HTML 모드에 본문 붙여넣기(다시 기본 모드로) → 위 카테고리 선택 → 저장 → ③ 누르면 다음 글이 열려요.</p>
     <div class="card"><h3>미리보기 (발행 전에 내용을 한 번 읽어 보세요)</h3><iframe class="pv" sandbox="" id="pv"></iframe></div>
     <div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" data-act="mark-skip">이 글은 안 쓸래요 (숨김)</button><button class="btn ghost" style="flex:1" data-act="mark-undo">표시 되돌리기</button></div>
   </div>`;
@@ -523,9 +522,9 @@ function syncSteps() {
   const sh = $('#sheet'); if (sh.hidden || !S.sheetId) return;
   const x = DS[S.sheetId] || {};
   const set = (act, done, text, fin) => { const b = sh.querySelector(`[data-act="${act}"]`); if (!b) return; b.classList.toggle('done', !!done && !fin); b.classList.toggle('fin', !!fin); b.querySelector('.lb').textContent = text; };
-  set('copy-title', x.t, x.t ? '✓ 제목 복사됨 (다시 복사)' : '제목 복사');
-  set('copy-body', x.b, x.b ? '✓ 본문 복사됨 (다시 복사)' : '본문 HTML 복사');
-  set('mark-done', x.done, x.done ? '✓ 발행 완료로 표시됨' : '발행했어요 (완료 표시)', x.done);
+  set('copy-title-open', x.t, x.t ? '✓ 제목 복사됨 (다시 복사 + 열기)' : '제목 복사 + 티스토리 열기 (한 번에)');
+  set('copy-body', x.b, x.b ? '✓ 본문 복사됨 (다시 복사)' : '본문 HTML 복사 (앱으로 돌아와서)');
+  set('mark-done', x.done, x.done ? '✓ 완료로 표시됨' : '저장·발행 끝 → 다음 글로', x.done);
 }
 function closeSheet() { $('#sheet').hidden = true; S.sheetId = null; $('#pv') && ($('#pv').srcdoc = ''); render(); }
 function nextWaiting(exceptId) {
@@ -677,6 +676,17 @@ document.addEventListener('click', async (ev) => {
     case 'open': openSheet(el.dataset.id); break;
     case 'next': { const d = nextWaiting(); if (d) openSheet(d.id); break; }
     case 'close-sheet': closeSheet(); break;
+    case 'copy-title-open': {
+      const d = draftList().find((x) => x.id === S.sheetId); if (!d) break;
+      const ok = await copyText(d.title);
+      if (ok) { DS[d.id] = Object.assign({}, DS[d.id], { t: 1 }); saveDS(); syncSteps(); }
+      else { toast('복사에 실패했어요. 제목을 길게 눌러 직접 복사해 주세요'); break; }
+      const url = getCfg().tistory;
+      const iu = IS_ANDROID && !DEMO ? intentUrl(url, 'com.android.chrome') : null;
+      toast('제목을 복사했어요. 티스토리 제목칸에 붙여넣으세요');
+      setTimeout(() => { if (iu) location.href = iu; else window.open(url, '_blank', 'noopener'); }, 350);
+      break;
+    }
     case 'copy-title': case 'copy-body': {
       const d = draftList().find((x) => x.id === S.sheetId); if (!d) break;
       const ok = await copyText(act === 'copy-title' ? d.title : d.body_html);
