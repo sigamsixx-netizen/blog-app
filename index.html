@@ -505,7 +505,7 @@ function openSheet(id) {
     <div class="card"><div class="t" style="font-size:16px;font-weight:700">${esc(d.title)}</div>
       ${d.category ? '<div style="margin-top:8px;padding:10px 12px;background:#fff4f4;border:2px dashed var(--pri);border-radius:12px;font-size:17px;font-weight:800;color:var(--pri)">카테고리 선택: ' + esc(d.category) + '</div>' : ''}</div>
     <div class="steps">
-      <button class="step" data-act="copy-title-open"><span class="n">1</span><span class="lb">제목 복사 + 티스토리 열기 (한 번에)</span></button>
+      <a class="step" id="stOpen" data-act="copy-title-open" href="${esc(IS_ANDROID && !DEMO ? intentUrl(cfg.tistory, 'com.android.chrome', true) : cfg.tistory)}" ${IS_ANDROID && !DEMO ? '' : 'target="_blank" rel="noopener"'}><span class="n">1</span><span class="lb">제목 복사 + 티스토리 열기 (한 번에)</span></a>
       <button class="step" data-act="copy-body"><span class="n">2</span><span class="lb">본문 HTML 복사 (앱으로 돌아와서)</span></button>
       <button class="step" data-act="mark-done"><span class="n">3</span><span class="lb">저장·발행 끝 → 다음 글로</span></button>
     </div>
@@ -618,12 +618,12 @@ async function toggleAuto() {
 
 /* 안드로이드에서 외부 주소를 '앱 안 겹침 창'이 아니라 별도의 브라우저 앱(새 창)으로 연다 */
 const IS_ANDROID = /Android/i.test(navigator.userAgent);
-function intentUrl(url, pkg) {
+function intentUrl(url, pkg, noFallback) {
   let u; try { u = new URL(url); } catch (e) { return null; }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
   return 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=' + u.protocol.replace(':', '') +
     ';action=android.intent.action.VIEW;' + (pkg ? 'package=' + pkg + ';' : '') +
-    'S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+    (noFallback ? '' : 'S.browser_fallback_url=' + encodeURIComponent(url) + ';') + 'end';
 }
 
 document.addEventListener('click', async (ev) => {
@@ -677,7 +677,7 @@ document.addEventListener('click', async (ev) => {
     case 'next': { const d = nextWaiting(); if (d) openSheet(d.id); break; }
     case 'close-sheet': closeSheet(); break;
     case 'copy-title-open': {
-      // 클릭 직후(대기 없이) 복사하고 바로 연다: 대기가 끼면 폰이 새 창 열기를 막는다
+      // 링크 자체가 티스토리를 연다. 여기서는 누르는 순간 제목만 복사한다(대기 없이)
       const d = draftList().find((x) => x.id === S.sheetId); if (!d) break;
       let ok = false;
       const ta = document.createElement('textarea');
@@ -686,11 +686,8 @@ document.addEventListener('click', async (ev) => {
       try { ta.setSelectionRange(0, 1e9); ok = document.execCommand('copy'); } catch (e) {}
       ta.remove();
       if (!ok) { try { navigator.clipboard.writeText(d.title); ok = true; } catch (e) {} }
-      if (ok) { DS[d.id] = Object.assign({}, DS[d.id], { t: 1 }); saveDS(); syncSteps(); }
-      const url = getCfg().tistory;
-      const iu = IS_ANDROID && !DEMO ? intentUrl(url, 'com.android.chrome') : null;
+      if (ok) { DS[d.id] = Object.assign({}, DS[d.id], { t: 1 }); saveDS(); }
       toast(ok ? '제목을 복사했어요. 티스토리 제목칸에 붙여넣으세요' : '복사에 실패했어요. 열린 뒤 제목을 직접 복사해 주세요');
-      if (iu) location.href = iu; else window.open(url, '_blank', 'noopener');
       break;
     }
     case 'copy-title': case 'copy-body': {
