@@ -677,14 +677,20 @@ document.addEventListener('click', async (ev) => {
     case 'next': { const d = nextWaiting(); if (d) openSheet(d.id); break; }
     case 'close-sheet': closeSheet(); break;
     case 'copy-title-open': {
+      // 클릭 직후(대기 없이) 복사하고 바로 연다: 대기가 끼면 폰이 새 창 열기를 막는다
       const d = draftList().find((x) => x.id === S.sheetId); if (!d) break;
-      const ok = await copyText(d.title);
+      let ok = false;
+      const ta = document.createElement('textarea');
+      ta.value = d.title; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      try { ta.setSelectionRange(0, 1e9); ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      if (!ok) { try { navigator.clipboard.writeText(d.title); ok = true; } catch (e) {} }
       if (ok) { DS[d.id] = Object.assign({}, DS[d.id], { t: 1 }); saveDS(); syncSteps(); }
-      else { toast('복사에 실패했어요. 제목을 길게 눌러 직접 복사해 주세요'); break; }
       const url = getCfg().tistory;
       const iu = IS_ANDROID && !DEMO ? intentUrl(url, 'com.android.chrome') : null;
-      toast('제목을 복사했어요. 티스토리 제목칸에 붙여넣으세요');
-      setTimeout(() => { if (iu) location.href = iu; else window.open(url, '_blank', 'noopener'); }, 350);
+      toast(ok ? '제목을 복사했어요. 티스토리 제목칸에 붙여넣으세요' : '복사에 실패했어요. 열린 뒤 제목을 직접 복사해 주세요');
+      if (iu) location.href = iu; else window.open(url, '_blank', 'noopener');
       break;
     }
     case 'copy-title': case 'copy-body': {
