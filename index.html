@@ -505,12 +505,12 @@ function openSheet(id) {
     <div class="card"><div class="t" style="font-size:16px;font-weight:700">${esc(d.title)}</div>
       ${d.category ? '<div style="margin-top:8px;padding:10px 12px;background:#fff4f4;border:2px dashed var(--pri);border-radius:12px;font-size:17px;font-weight:800;color:var(--pri)">카테고리 선택: ' + esc(d.category) + '</div>' : ''}</div>
     <div class="steps">
-      <a class="step" id="stOpen" data-act="copy-title-open" href="${esc(IS_ANDROID && !DEMO ? intentUrl(cfg.tistory, 'com.android.chrome', true) : cfg.tistory)}" ${IS_ANDROID && !DEMO ? '' : 'target="_blank" rel="noopener"'}><span class="n">1</span><span class="lb">제목 복사 + 티스토리 열기 (한 번에)</span></a>
+      <button class="step" data-act="copy-title"><span class="n">1</span><span class="lb">제목 복사</span></button>
       <button class="step" data-act="copy-body"><span class="n">2</span><span class="lb">본문 HTML 복사 (앱으로 돌아와서)</span></button>
       <button class="step" data-act="mark-done"><span class="n">3</span><span class="lb">저장·발행 끝 → 다음 글로</span></button>
     </div>
-    <div class="row" style="gap:8px;margin:-4px 0 10px"><button class="btn ghost" style="flex:1;font-size:13px;padding:10px 6px" data-act="open-tistory-any">①이 안 열리면: 기본 브라우저로 열기</button><button class="btn ghost" style="flex:1;font-size:13px;padding:10px 6px" data-act="copy-tistory-url">글쓰기 주소만 복사</button></div>
-    <p class="note"><b>순서</b> ① 누르면 제목이 복사되고 크롬 새 창이 열려요 → 제목칸에 붙여넣기 → <b>뒤로가기 말고</b> 최근 앱(▥)으로 이 앱 복귀 → ② 누르고 티스토리로 돌아가 HTML 모드에 본문 붙여넣기(다시 기본 모드로) → 위 카테고리 선택 → 저장 → ③ 누르면 다음 글이 열려요.</p>
+    
+    <p class="note"><b>순서</b> ① 제목 복사 → 평소 쓰던 <b>티스토리 앱(또는 로그인된 크롬)</b>으로 가서 제목칸에 붙여넣기 → 최근 앱(▥)으로 이 앱에 돌아와 ② 본문 복사 → 티스토리에 붙여넣기(HTML 모드 후 기본 모드로) → 위 카테고리 선택 후 저장 → ③ 누르면 다음 글이 열려요. 앱이 티스토리를 대신 열지 않아서 다시 로그인할 필요가 없어요.</p>
     <div class="card"><h3>미리보기 (발행 전에 내용을 한 번 읽어 보세요)</h3><iframe class="pv" sandbox="" id="pv"></iframe></div>
     <div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" data-act="mark-skip">이 글은 안 쓸래요 (숨김)</button><button class="btn ghost" style="flex:1" data-act="mark-undo">표시 되돌리기</button></div>
   </div>`;
@@ -522,7 +522,7 @@ function syncSteps() {
   const sh = $('#sheet'); if (sh.hidden || !S.sheetId) return;
   const x = DS[S.sheetId] || {};
   const set = (act, done, text, fin) => { const b = sh.querySelector(`[data-act="${act}"]`); if (!b) return; b.classList.toggle('done', !!done && !fin); b.classList.toggle('fin', !!fin); b.querySelector('.lb').textContent = text; };
-  set('copy-title-open', x.t, x.t ? '✓ 제목 복사됨 (다시 복사 + 열기)' : '제목 복사 + 티스토리 열기 (한 번에)');
+  set('copy-title', x.t, x.t ? '✓ 제목 복사됨 (다시 복사)' : '제목 복사');
   set('copy-body', x.b, x.b ? '✓ 본문 복사됨 (다시 복사)' : '본문 HTML 복사 (앱으로 돌아와서)');
   set('mark-done', x.done, x.done ? '✓ 완료로 표시됨' : '저장·발행 끝 → 다음 글로', x.done);
 }
